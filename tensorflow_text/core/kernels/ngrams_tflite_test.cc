@@ -29,12 +29,17 @@ limitations under the License.
 
 #include "tensorflow_text/core/kernels/ngrams_tflite.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include "flatbuffers/flexbuffers.h"
+#include "tensorflow/lite/c/common.h"
 #include "tensorflow/lite/kernels/test_util.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "tensorflow/lite/string_util.h"
@@ -296,6 +301,245 @@ TEST(NgramsTest, RaggedTensorMultidimensionalInputWidthTwo) {
   EXPECT_THAT(m.GetRowLengthsTensorShape(1), ElementsAre(8));
   EXPECT_THAT(m.ExtractRowLengthsTensorVector(1),
               ElementsAre(4, 3, 2, 1, 1, 2, 3, 5));
+}
+
+struct RawNgramsAttrs {
+  std::optional<int64_t> width = 2;
+  std::optional<std::string> string_separator = " ";
+  std::optional<int64_t> axis = -1;
+};
+
+class RawNgramsModel : public SingleOpModel {
+ public:
+  RawNgramsModel(const RawNgramsAttrs& attrs,
+                 const std::vector<int>& input_values_shape,
+                 const std::vector<std::vector<int>>& input_splits_shapes,
+                 int num_output_splits) {
+    input_values_ = AddInput(TensorType_STRING);
+    output_values_ = AddOutput(TensorType_STRING);
+    std::vector<std::vector<int>> input_shapes = {input_values_shape};
+    for (const std::vector<int>& split_shape : input_splits_shapes) {
+      input_row_splits_.push_back(AddInput(TensorType_INT64));
+      input_shapes.push_back(split_shape);
+    }
+    for (int i = 0; i < num_output_splits; ++i) {
+      output_row_splits_.push_back(AddOutput(TensorType_INT64));
+    }
+
+    flexbuffers::Builder fbb;
+    size_t start_map = fbb.StartMap();
+    if (attrs.width.has_value()) {
+      fbb.Int("width", *attrs.width);
+    }
+    if (attrs.string_separator.has_value()) {
+      fbb.String("string_separator", *attrs.string_separator);
+    }
+    if (attrs.axis.has_value()) {
+      fbb.Int("axis", *attrs.axis);
+    }
+    fbb.String("reduction_type", "STRING_JOIN");
+    fbb.EndMap(start_map);
+    fbb.Finish();
+
+    SetCustomOp("TFText>NgramsStringJoin", fbb.GetBuffer(),
+                Register_TFText_NgramsStringJoin);
+    BuildInterpreter(input_shapes, /*num_threads=*/-1,
+                     /*allow_fp32_relax_to_fp16=*/false,
+                     /*apply_delegate=*/false,
+                     /*allocate_and_delegate=*/false);
+  }
+
+  TfLiteStatus Prepare() { return AllocateTensors(); }
+
+  void SetValues(const std::vector<std::string>& values) {
+    PopulateStringTensor(input_values_, values);
+  }
+
+  void SetRowSplits(int index, const std::vector<int64_t>& splits) {
+    if (!splits.empty()) {
+      PopulateTensor(input_row_splits_[index], splits);
+    }
+  }
+
+  std::vector<int> GetValuesTensorShape() {
+    return GetTensorShape(output_values_);
+  }
+
+  std::vector<std::string> ExtractValues() {
+    std::vector<std::string> result;
+    TfLiteTensor* tensor = interpreter_->tensor(output_values_);
+    int count = GetStringCount(tensor);
+    for (int i = 0; i < count; ++i) {
+      StringRef ref = GetString(tensor, i);
+      result.emplace_back(ref.str, ref.len);
+    }
+    return result;
+  }
+
+  std::vector<int64_t> ExtractRowSplits(int index) {
+    return ExtractVector<int64_t>(output_row_splits_[index]);
+  }
+
+ private:
+  int input_values_;
+  std::vector<int> input_row_splits_;
+  int output_values_;
+  std::vector<int> output_row_splits_;
+};
+
+TEST(NgramsTest, DenseEmptyDimsReturnEmptyTensor) {
+  {
+    RawNgramsModel m(RawNgramsAttrs(), {0}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(0));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+  }
+  {
+    RawNgramsModel m(RawNgramsAttrs(), {2, 0}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(2, 0));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+  }
+  {
+    RawNgramsModel m(RawNgramsAttrs(), {0, 3}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(0, 2));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+  }
+}
+
+TEST(NgramsTest, DenseLargeWidthDoesNotTruncateOrOom) {
+  for (int64_t large_width : {static_cast<int64_t>((1LL << 32) - 1),
+                              std::numeric_limits<int64_t>::max()}) {
+    RawNgramsAttrs attrs;
+    attrs.width = large_width;
+    RawNgramsModel m(attrs, {3}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(0));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+  }
+}
+
+TEST(NgramsTest, RaggedValidEmptySplits) {
+  {
+    RawNgramsModel m(RawNgramsAttrs(), {0}, {{1}}, 1);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({});
+    m.SetRowSplits(0, {0});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(0));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+    EXPECT_THAT(m.ExtractRowSplits(0), ElementsAre(0));
+  }
+  {
+    RawNgramsModel m(RawNgramsAttrs(), {0}, {{2}}, 1);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({});
+    m.SetRowSplits(0, {0, 0});
+    ASSERT_EQ(m.Invoke(), kTfLiteOk);
+    EXPECT_THAT(m.GetValuesTensorShape(), ElementsAre(0));
+    EXPECT_THAT(m.ExtractValues(), ElementsAre());
+    EXPECT_THAT(m.ExtractRowSplits(0), ElementsAre(0, 0));
+  }
+}
+
+TEST(NgramsTest, RaggedInvalidRowSplitsFail) {
+  {
+    // Empty row splits.
+    RawNgramsModel m(RawNgramsAttrs(), {3}, {{0}}, 1);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    m.SetRowSplits(0, {});
+    EXPECT_EQ(m.Invoke(), kTfLiteError);
+  }
+  {
+    // Negative row split.
+    RawNgramsModel m(RawNgramsAttrs(), {3}, {{2}}, 1);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    m.SetRowSplits(0, {-1, 1});
+    EXPECT_EQ(m.Invoke(), kTfLiteError);
+  }
+  {
+    // Non-monotonic row splits.
+    RawNgramsModel m(RawNgramsAttrs(), {3}, {{3}}, 1);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    m.SetRowSplits(0, {0, 3, 1});
+    EXPECT_EQ(m.Invoke(), kTfLiteError);
+  }
+  {
+    // Out-of-bounds row splits (including > 2^32 value).
+    for (int64_t bad_end : {int64_t{100}, int64_t{1LL << 32}}) {
+      RawNgramsModel m(RawNgramsAttrs(), {3}, {{2}}, 1);
+      ASSERT_EQ(m.Prepare(), kTfLiteOk);
+      m.SetValues({"a", "b", "c"});
+      m.SetRowSplits(0, {0, bad_end});
+      EXPECT_EQ(m.Invoke(), kTfLiteError);
+    }
+  }
+}
+
+TEST(NgramsTest, InvalidAttributesFail) {
+  for (int64_t bad_width : {int64_t{0}, int64_t{-1}}) {
+    RawNgramsAttrs attrs;
+    attrs.width = bad_width;
+    RawNgramsModel m(attrs, {3}, {}, 0);
+    EXPECT_EQ(m.Prepare(), kTfLiteError);
+  }
+  {
+    // Non-(-1) axis fails Init(); verify init_status_ rejects Invoke().
+    RawNgramsAttrs attrs;
+    attrs.axis = 0;
+    RawNgramsModel m(attrs, {3}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    EXPECT_EQ(m.Invoke(), kTfLiteError);
+  }
+  {
+    // Missing width attribute.
+    RawNgramsAttrs attrs;
+    attrs.width = std::nullopt;
+    RawNgramsModel m(attrs, {3}, {}, 0);
+    EXPECT_EQ(m.Prepare(), kTfLiteError);
+  }
+  {
+    // Missing string_separator attribute fails Init(); Invoke() must fail.
+    RawNgramsAttrs attrs;
+    attrs.string_separator = std::nullopt;
+    RawNgramsModel m(attrs, {3}, {}, 0);
+    ASSERT_EQ(m.Prepare(), kTfLiteOk);
+    m.SetValues({"a", "b", "c"});
+    EXPECT_EQ(m.Invoke(), kTfLiteError);
+  }
+}
+
+TEST(NgramsTest, InvalidShapesAndArityFail) {
+  {
+    // Scalar rank-0 dense input.
+    RawNgramsAttrs attrs;
+    attrs.width = 1;
+    RawNgramsModel m(attrs, {}, {}, 0);
+    EXPECT_EQ(m.Prepare(), kTfLiteError);
+  }
+  {
+    // Rank-2 ragged input_values.
+    RawNgramsModel m(RawNgramsAttrs(), {2, 2}, {{2}}, 1);
+    EXPECT_EQ(m.Prepare(), kTfLiteError);
+  }
+  {
+    // Mismatched input/output count (2 inputs, 1 output).
+    RawNgramsModel m(RawNgramsAttrs(), {3}, {{2}}, 0);
+    EXPECT_EQ(m.Prepare(), kTfLiteError);
+  }
 }
 
 }  // namespace
