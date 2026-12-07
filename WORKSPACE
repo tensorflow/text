@@ -152,6 +152,7 @@ python_init_repositories(
         "3.11": "//oss_scripts/pip_package:requirements_lock_3_11.txt",
         "3.12": "//oss_scripts/pip_package:requirements_lock_3_12.txt",
         "3.13": "//oss_scripts/pip_package:requirements_lock_3_13.txt",
+        "3.14": "//oss_scripts/pip_package:requirements_lock_3_14.txt",
     },
 )
 
