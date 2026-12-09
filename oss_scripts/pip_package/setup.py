@@ -46,7 +46,7 @@ from setuptools.command.install import install
 from setuptools.dist import Distribution
 
 project_name = 'tensorflow-text'
-project_version = '2.22.0-rc0'
+project_version = '2.22.0'
 
 
 class BinaryDistribution(Distribution):
@@ -87,11 +87,11 @@ setup(
     cmdclass={'install': InstallPlatlib},
     distclass=BinaryDistribution,
     install_requires=[
-        ('tensorflow>=2.22.0rc0, <2.23',),
+        ('tensorflow>=2.22.0, <2.23',),
     ],
     extras_require={
         'tensorflow_cpu': [
-            'tensorflow-cpu>=2.22.0rc0, <2.23',
+            'tensorflow-cpu>=2.22.0, <2.23',
         ],
         'tests': [
             'absl-py',
@@ -110,6 +110,7 @@ setup(
         'Programming Language :: Python :: 3.11',
         'Programming Language :: Python :: 3.12',
         'Programming Language :: Python :: 3.13',
+        'Programming Language :: Python :: 3.14',
         'Programming Language :: Python :: 3 :: Only',
         'Topic :: Scientific/Engineering',
         'Topic :: Scientific/Engineering :: Artificial Intelligence',

@@ -74,10 +74,10 @@ http_archive(
     patches = [
         "//third_party/tensorflow:tensorflow.shim_sources.patch",
     ],
-    sha256 = "b7fc9646df01c14968e1546ad430a72f6ecc26867c085266f71f43968a6d5f5b",
-    strip_prefix = "tensorflow-2.22.0-rc0",
+    sha256 = "374bd6a6c93cf32fcc855a768b13baec8008ae5e9a838767e68e894a5bb43231",
+    strip_prefix = "tensorflow-2.22.0",
     urls = [
-        "https://github.com/tensorflow/tensorflow/archive/refs/tags/v2.22.0-rc0.zip",
+        "https://github.com/tensorflow/tensorflow/archive/refs/tags/v2.22.0.zip",
     ],
 )
 
@@ -152,6 +152,7 @@ python_init_repositories(
         "3.11": "//oss_scripts/pip_package:requirements_lock_3_11.txt",
         "3.12": "//oss_scripts/pip_package:requirements_lock_3_12.txt",
         "3.13": "//oss_scripts/pip_package:requirements_lock_3_13.txt",
+        "3.14": "//oss_scripts/pip_package:requirements_lock_3_14.txt",
     },
 )
 

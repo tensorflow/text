@@ -543,6 +543,405 @@ class NgramsV2OpTest(test_util.TensorFlowTestCase):
           )
       )
 
+  def _convert_dense_tflite_model(
+      self, sample_input: np.ndarray, width: int = 2
+  ) -> interpreter.InterpreterWithCustomOps:
+    class _NgramModel(tf.keras.Model):
+
+      def call(self, input_tensor: tf.Tensor) -> tf.Tensor:
+        return ngrams_op.ngrams(
+            input_tensor,
+            width=width,
+            axis=-1,
+            reduction_type=ngrams_op.Reduction.STRING_JOIN,
+            string_separator="|",
+        )
+
+    model = _NgramModel()
+    _ = model(tf.constant(sample_input))
+    converter = tf.lite.TFLiteConverter.from_keras_model(model)
+    converter.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS]
+    converter.allow_custom_ops = True
+    tflite_model = converter.convert()
+    return interpreter.InterpreterWithCustomOps(
+        model_content=tflite_model,
+        custom_op_registerers=[tflite_registrar.AddNgramsStringJoin],
+    )
+
+  @test_util.run_in_graph_and_eager_modes
+  @test_util.with_forward_compatibility_horizons([2022, 11, 30])
+  def testDenseEmptyDimsViaNgrams(self):
+    cases = (
+        ([0], 1, (0,)),
+        ([0], 2, (0,)),
+        ([2, 0], 2, (2, 0)),
+        ([0, 3], 2, (0, 2)),
+        ([0, 0], 2, (0, 0)),
+    )
+    for shape, width, expected_shape in cases:
+      with self.subTest(shape=shape, width=width):
+        empty = tf.reshape(constant_op.constant([], dtype=tf.string), shape)
+        output = ngrams_op.ngrams(
+            empty,
+            width=width,
+            axis=-1,
+            reduction_type=ngrams_op.Reduction.STRING_JOIN,
+            string_separator="|",
+        )
+        result = self.evaluate(output)
+        self.assertEqual(result.shape, expected_shape)
+        self.assertEqual(result.size, 0)
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseEmptyDimsRawOp(self):
+    cases = (
+        ([0], 1, (0,)),
+        ([0], 2, (0,)),
+        ([2, 0], 2, (2, 0)),
+        ([0, 3], 2, (0, 2)),
+        ([0, 0], 2, (0, 0)),
+    )
+    for shape, width, expected_shape in cases:
+      with self.subTest(shape=shape, width=width):
+        empty = tf.reshape(constant_op.constant([], dtype=tf.string), shape)
+        vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+            input_values=empty,
+            input_row_splits=[],
+            width=width,
+            axis=-1,
+            string_separator="|",
+        )
+        result = self.evaluate(vals)
+        self.assertEqual(result.shape, expected_shape)
+        self.assertEqual(result.size, 0)
+        self.assertEmpty(splits)
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseEmptyDimsDynamicShape(self):
+    cases = (
+        ([0], [None], (0,)),
+        ([2, 0], [None, None], (2, 0)),
+        ([0, 3], [None, None], (0, 2)),
+        ([0, 0], [None, None], (0, 0)),
+    )
+    for shape, placeholder_shape, expected_shape in cases:
+      with self.subTest(shape=shape):
+        empty = tf.reshape(constant_op.constant([], dtype=tf.string), shape)
+        dynamic_input = tf.compat.v1.placeholder_with_default(
+            empty, shape=placeholder_shape
+        )
+        vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+            input_values=dynamic_input,
+            input_row_splits=[],
+            width=2,
+            axis=-1,
+            string_separator="|",
+        )
+        result = self.evaluate(vals)
+        self.assertEqual(result.shape, expected_shape)
+        self.assertEqual(result.size, 0)
+        self.assertEmpty(splits)
+
+  @test_util.with_forward_compatibility_horizons([2022, 11, 30])
+  def testTfLiteDenseEmptyDims(self):
+    for width in (1, 2):
+      with self.subTest(shape=(0,), width=width):
+        interp = self._convert_dense_tflite_model(
+            np.array(["a", "b", "c"]), width=width
+        )
+        input_idx = interp.get_input_details()[0]["index"]
+        interp.resize_tensor_input(input_idx, [0])
+        interp.allocate_tensors()
+        interp.set_tensor(input_idx, np.empty((0,), dtype=np.bytes_))
+        interp.invoke()
+        output_idx = interp.get_output_details()[0]["index"]
+        result = interp.get_tensor(output_idx)
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.size, 0)
+
+    interp_2d = self._convert_dense_tflite_model(
+        np.array([["a", "b", "c"]]), width=2
+    )
+    input_idx = interp_2d.get_input_details()[0]["index"]
+    for shape, expected_shape in (
+        ([2, 0], (2, 0)),
+        ([0, 3], (0, 2)),
+        ([0, 0], (0, 0)),
+    ):
+      with self.subTest(shape=shape):
+        interp_2d.resize_tensor_input(input_idx, shape)
+        interp_2d.allocate_tensors()
+        interp_2d.set_tensor(input_idx, np.empty(shape, dtype=np.bytes_))
+        interp_2d.invoke()
+        output_idx = interp_2d.get_output_details()[0]["index"]
+        result = interp_2d.get_tensor(output_idx)
+        self.assertEqual(result.shape, expected_shape)
+        self.assertEqual(result.size, 0)
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseValidWidthBoundaries(self):
+    vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+        input_values=[b"a", b"b"],
+        input_row_splits=[],
+        width=1,
+        axis=-1,
+        string_separator="|",
+    )
+    self.assertAllEqual(self.evaluate(vals), [b"a", b"b"])
+    self.assertEmpty(splits)
+
+    large_widths = (
+        (1 << 32) - 1000000000,
+        0x80000000,
+        (1 << 63) - 1,
+    )
+    for width in large_widths:
+      with self.subTest(width=width):
+        vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+            input_values=[b"a", b"b", b"c"],
+            input_row_splits=[],
+            width=width,
+            axis=-1,
+            string_separator=" ",
+        )
+        result = self.evaluate(vals)
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.size, 0)
+        self.assertEmpty(splits)
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseInvalidWidthRejected(self):
+    for width in (0, -1, -(1 << 63)):
+      with self.subTest(width=width):
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"width must be > 0",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=[b"a", b"b", b"c"],
+                  input_row_splits=[],
+                  width=width,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseScalarRejected(self):
+    static_scalar = constant_op.constant(b"a")
+    dynamic_scalar = tf.compat.v1.placeholder_with_default(
+        static_scalar, shape=None
+    )
+    for label, tensor in (
+        ("static", static_scalar),
+        ("dynamic", dynamic_scalar),
+    ):
+      with self.subTest(label=label):
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"input_values must have rank >= 1",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=tensor,
+                  input_row_splits=[],
+                  width=1,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+  @test_util.run_in_graph_and_eager_modes
+  def testRaggedValidWidthBoundaries(self):
+    vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+        input_values=[b"a", b"b"],
+        input_row_splits=[constant_op.constant([0, 2], dtype=tf.int64)],
+        width=1,
+        axis=-1,
+        string_separator="|",
+    )
+    self.assertAllEqual(self.evaluate(vals), [b"a", b"b"])
+    self.assertLen(splits, 1)
+    self.assertAllEqual(self.evaluate(splits[0]), [0, 2])
+
+    large_widths = (
+        (1 << 32) - 1000000000,
+        0x80000000,
+        (1 << 63) - 1,
+    )
+    for width in large_widths:
+      with self.subTest(width=width):
+        vals, splits = gen_ngrams_op.tf_text_ngrams_string_join(
+            input_values=[b"a", b"b", b"c"],
+            input_row_splits=[constant_op.constant([0, 2, 3], dtype=tf.int64)],
+            width=width,
+            axis=-1,
+            string_separator=" ",
+        )
+        result = self.evaluate(vals)
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.size, 0)
+        self.assertLen(splits, 1)
+        self.assertAllEqual(self.evaluate(splits[0]), [0, 0, 0])
+
+  @test_util.run_in_graph_and_eager_modes
+  def testRaggedInvalidWidthRejected(self):
+    for width in (0, -1, -(1 << 63)):
+      with self.subTest(width=width):
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"width must be > 0",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=[b"a", b"b", b"c"],
+                  input_row_splits=[
+                      constant_op.constant([0, 3], dtype=tf.int64)
+                  ],
+                  width=width,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+  @test_util.run_in_graph_and_eager_modes
+  @test_util.with_forward_compatibility_horizons([2022, 11, 30])
+  def testValidEmptyRagged(self):
+    empty_values = constant_op.constant([], dtype=tf.string)
+    for raw_splits in (([0],), ([0, 0],), ([0], [0]), ([0, 1], [0, 0])):
+      with self.subTest(raw_splits=raw_splits):
+        split_tensors = [
+            constant_op.constant(split, dtype=tf.int64) for split in raw_splits
+        ]
+        vals, out_splits = gen_ngrams_op.tf_text_ngrams_string_join(
+            input_values=empty_values,
+            input_row_splits=split_tensors,
+            width=2,
+            axis=-1,
+            string_separator=" ",
+        )
+        result = self.evaluate(vals)
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.size, 0)
+        self.assertLen(out_splits, len(raw_splits))
+        for actual, expected in zip(out_splits, raw_splits, strict=True):
+          self.assertAllEqual(self.evaluate(actual), expected)
+
+    empty_ragged = ragged_factory_ops.constant(
+        [], ragged_rank=1, dtype=tf.string
+    )
+    high_level = ngrams_op.ngrams(
+        empty_ragged,
+        width=2,
+        axis=-1,
+        reduction_type=ngrams_op.Reduction.STRING_JOIN,
+        string_separator="|",
+    )
+    self.assertEqual(self.evaluate(high_level.flat_values).shape, (0,))
+    self.assertAllEqual(self.evaluate(high_level.row_splits), [0])
+
+  @test_util.run_in_graph_and_eager_modes
+  def testMultiLevelEmptyRowSplitsRejected(self):
+    empty_values = constant_op.constant([], dtype=tf.string)
+    for raw_splits in (([], [0]), ([0], [])):
+      with self.subTest(raw_splits=raw_splits):
+        split_tensors = [
+            constant_op.constant(split, dtype=tf.int64) for split in raw_splits
+        ]
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"input_row_splits must not be empty",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=empty_values,
+                  input_row_splits=split_tensors,
+                  width=2,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+  @test_util.run_in_graph_and_eager_modes
+  def testRaggedInvalidRanksRejected(self):
+    invalid_values = (
+        ("0d_values", constant_op.constant(b"a"), [0]),
+        ("2d_values", constant_op.constant([[b"a", b"b"]]), [0, 1]),
+    )
+    for label, values, splits in invalid_values:
+      with self.subTest(case=label):
+        split_tensor = constant_op.constant(splits, dtype=tf.int64)
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"expected rank == 1 for input_values",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=values,
+                  input_row_splits=[split_tensor],
+                  width=2,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+    invalid_splits = (
+        ("0d_splits", [constant_op.constant(0, dtype=tf.int64)]),
+        ("2d_splits", [constant_op.constant([[0, 2]], dtype=tf.int64)]),
+        (
+            "2d_outer_splits",
+            [
+                constant_op.constant([[0, 1]], dtype=tf.int64),
+                constant_op.constant([0, 2], dtype=tf.int64),
+            ],
+        ),
+        (
+            "2d_inner_splits",
+            [
+                constant_op.constant([0, 1], dtype=tf.int64),
+                constant_op.constant([[0, 2]], dtype=tf.int64),
+            ],
+        ),
+    )
+    for label, split_tensors in invalid_splits:
+      with self.subTest(case=label):
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"expected rank == 1 for input",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=[b"a", b"b"],
+                  input_row_splits=split_tensors,
+                  width=2,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
+  @test_util.run_in_graph_and_eager_modes
+  def testDenseHugeZeroByteDimsRejected(self):
+    for shape in ([0, 2147483648], [0, 4294967295]):
+      with self.subTest(shape=shape):
+        empty = tf.reshape(
+            constant_op.constant([], dtype=tf.string),
+            constant_op.constant(shape, dtype=tf.int64),
+        )
+        with self.assertRaisesRegex(
+            (errors.InvalidArgumentError, ValueError),
+            r"input_values has negative dimension",
+        ):
+          self.evaluate(
+              gen_ngrams_op.tf_text_ngrams_string_join(
+                  input_values=empty,
+                  input_row_splits=[],
+                  width=2,
+                  axis=-1,
+                  string_separator=" ",
+              )
+          )
+
 
 if __name__ == "__main__":
   test.main()
