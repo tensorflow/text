@@ -86,6 +86,7 @@ py_library(
     # of tests in //third_party/tensorflow_text/.
     lazy_imports = False,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":bert_tokenizer",
         ":boise_offset_converter",
@@ -157,6 +158,7 @@ py_library(
     srcs = ["python/ops/bert_tokenizer.py"],
     strict_deps = False,
     tags = ["ignore_srcs"],
+    type_checking = False,
     deps = [
         ":normalize_ops",
         ":regex_split_ops",
@@ -176,6 +178,7 @@ py_test(
     timeout = "moderate",
     srcs = ["python/ops/bert_tokenizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":bert_tokenizer",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -216,6 +219,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/boise_offset_converter_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -246,6 +250,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/byte_splitter_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//numpy:pkg",
@@ -276,6 +281,7 @@ py_library(
     name = "create_feature_bitmask_op",
     srcs = ["python/ops/create_feature_bitmask_op.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:constant_op tensorflow dep,
@@ -293,6 +299,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/create_feature_bitmask_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":create_feature_bitmask_op",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -333,6 +340,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/fast_bert_normalizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -359,6 +367,7 @@ py_library(
     srcs = ["python/ops/fast_bert_tokenizer.py"],
     strict_deps = False,
     tags = ["ignore_srcs"],
+    type_checking = False,
     deps = [
         ":fast_bert_normalizer",
         ":fast_wordpiece_tokenizer",
@@ -377,6 +386,7 @@ py_test(
     timeout = "moderate",
     srcs = ["python/ops/fast_bert_tokenizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -424,6 +434,7 @@ py_test(
         ":python/ops/test_data/fast_sentencepiece.model",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":fast_sentencepiece_tokenizer",
         ":tensorflow_text",
@@ -472,6 +483,7 @@ py_test(
         ":python/ops/test_data/fast_wordpiece_tokenizer_model.fb",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -523,6 +535,7 @@ py_test(
         ":python/ops/test_data/phrase_tokenizer_model.fb",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -559,6 +572,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/greedy_constrained_sequence_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":greedy_constrained_sequence_op",
         "@pypi//numpy:pkg",
@@ -574,6 +588,7 @@ py_library(
     name = "hub_module_splitter",
     srcs = ["python/ops/hub_module_splitter.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":splitter",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -592,6 +607,7 @@ py_test(
         ":test_data_segmenter_hub_module",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -611,6 +627,7 @@ py_library(
     name = "hub_module_tokenizer",
     srcs = ["python/ops/hub_module_tokenizer.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":hub_module_splitter",
         ":tokenization",
@@ -626,6 +643,7 @@ py_test(
         ":test_data_segmenter_hub_module",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -645,6 +663,7 @@ py_library(
     name = "item_selector_ops",
     srcs = ["python/ops/item_selector_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:dtypes tensorflow dep,
@@ -675,6 +694,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/item_selector_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":item_selector_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -692,6 +712,7 @@ py_library(
     name = "masking_ops",
     srcs = ["python/ops/masking_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:dtypes tensorflow dep,
@@ -715,6 +736,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/masking_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":item_selector_ops",
         ":masking_ops",
@@ -750,6 +772,7 @@ py_test(
     name = "mst_ops_test",
     srcs = ["python/ops/mst_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":mst_ops",
         "@pypi//numpy:pkg",
@@ -787,6 +810,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/ngrams_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//numpy:pkg",
@@ -822,6 +846,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/normalize_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":normalize_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -837,6 +862,7 @@ py_library(
     name = "pad_along_dimension_op",
     srcs = ["python/ops/pad_along_dimension_op.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:dtypes tensorflow dep,
@@ -853,6 +879,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/pad_along_dimension_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pad_along_dimension_op",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -872,6 +899,7 @@ py_library(
     name = "pad_model_inputs_ops",
     srcs = ["python/ops/pad_model_inputs_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:constant_op tensorflow dep,
@@ -893,6 +921,7 @@ py_test(
     name = "pad_model_inputs_ops_test",
     srcs = ["python/ops/pad_model_inputs_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pad_model_inputs_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -909,6 +938,7 @@ py_library(
     name = "pointer_ops",
     srcs = ["python/ops/pointer_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:dtypes tensorflow dep,
@@ -931,6 +961,7 @@ py_test(
     name = "gather_with_default_op_test",
     srcs = ["python/ops/gather_with_default_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pointer_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -948,6 +979,7 @@ py_test(
     name = "span_alignment_op_test",
     srcs = ["python/ops/span_alignment_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pointer_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -962,6 +994,7 @@ py_test(
     name = "span_overlaps_op_test",
     srcs = ["python/ops/span_overlaps_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pointer_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -981,6 +1014,7 @@ py_test(
     name = "ragged_tensor_to_tensor_test",
     srcs = ["python/ragged/ragged_tensor_to_tensor_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//numpy:pkg",
@@ -1012,6 +1046,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/regex_split_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":regex_split_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1024,6 +1059,7 @@ py_library(
     name = "segment_combiner_ops",
     srcs = ["python/ops/segment_combiner_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:dtypes tensorflow dep,
@@ -1037,6 +1073,7 @@ py_test(
     name = "segment_combiner_ops_test",
     srcs = ["python/ops/segment_combiner_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":segment_combiner_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1075,6 +1112,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/sentence_breaking_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":sentence_breaking_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1120,6 +1158,7 @@ py_test(
         ":python/ops/test_data/test_oss_model.model",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":sentencepiece_tokenizer",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1137,6 +1176,7 @@ py_library(
     name = "sliding_window_op",
     srcs = ["python/ops/sliding_window_op.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:errors tensorflow dep,
@@ -1151,6 +1191,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/sliding_window_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":sliding_window_op",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1185,6 +1226,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/split_merge_from_logits_tokenizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":split_merge_from_logits_tokenizer",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1216,6 +1258,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/split_merge_tokenizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":split_merge_tokenizer",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1229,6 +1272,7 @@ py_library(
     name = "splitter",
     srcs = ["python/ops/splitter.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/module tensorflow dep,
@@ -1262,6 +1306,7 @@ py_test(
     size = "medium",
     srcs = ["python/ops/state_based_sentence_breaker_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":state_based_sentence_breaker_op",
         ":tensorflow_text",
@@ -1288,6 +1333,7 @@ py_library(
     name = "string_ops",
     srcs = ["python/ops/string_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/ops:string_ops tensorflow dep,
@@ -1299,6 +1345,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/coerce_to_valid_utf8_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":string_ops",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1327,6 +1374,7 @@ py_test(
     size = "small",
     srcs = ["python/metrics/text_similarity_metric_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":text_similarity_metric_ops",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1345,6 +1393,7 @@ py_library(
     name = "todense_layer",
     srcs = ["python/keras/layers/todense.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         "@release_or_nightly//:tf_keras_pkg",
@@ -1357,6 +1406,7 @@ py_test(
     srcs = ["python/keras/layers/todense_test.py"],
     shard_count = 2,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":todense_layer",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1371,6 +1421,7 @@ py_library(
     name = "tokenization",
     srcs = ["python/ops/tokenization.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":splitter",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1382,6 +1433,7 @@ py_library(
     name = "tokenization_layers",
     srcs = ["python/keras/layers/tokenization_layers.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":unicode_script_tokenizer",
         ":whitespace_tokenizer_v2",
@@ -1399,6 +1451,7 @@ py_test(
     srcs = ["python/keras/layers/tokenization_layers_test.py"],
     shard_count = 20,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tokenization_layers",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1437,6 +1490,7 @@ py_test(
     name = "trimmer_ops_test",
     srcs = ["python/ops/trimmer_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         ":trimmer_ops",
@@ -1463,6 +1517,7 @@ py_library(
     name = "unicode_char_tokenizer",
     srcs = ["python/ops/unicode_char_tokenizer.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tokenization",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1482,6 +1537,7 @@ py_test(
     srcs = ["python/ops/unicode_char_tokenizer_test.py"],
     shard_count = 5,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":unicode_char_tokenizer",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1519,6 +1575,7 @@ py_test(
     srcs = ["python/ops/unicode_script_tokenizer_test.py"],
     shard_count = 5,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":unicode_script_tokenizer",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1549,6 +1606,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/utf8_binarize_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         ":utf8_binarize_op",
@@ -1582,6 +1640,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/viterbi_constrained_sequence_op_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":viterbi_constrained_sequence_op",
         ":viterbi_decode",
@@ -1598,6 +1657,7 @@ py_library(
     name = "viterbi_decode",
     srcs = ["python/numpy/viterbi_decode.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@pypi//numpy:pkg",
     ],
@@ -1608,6 +1668,7 @@ py_test(
     size = "small",
     srcs = ["python/numpy/viterbi_decode_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":viterbi_decode",
         "@pypi//absl_py:pkg",  # absl/testing:absltest dep
@@ -1667,6 +1728,7 @@ py_test(
     srcs = ["python/ops/whitespace_tokenizer_test.py"],
     shard_count = 4,
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":tensorflow_text",
         "@pypi//numpy:pkg",
@@ -1715,6 +1777,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/wordpiece_tokenizer_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":wordpiece_tokenizer",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -1734,6 +1797,7 @@ py_library(
     name = "wordshape_ops",
     srcs = ["python/ops/wordshape_ops.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
         # python/framework:ops tensorflow dep,
@@ -1747,6 +1811,7 @@ py_test(
     size = "small",
     srcs = ["python/ops/wordshape_ops_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":wordshape_ops",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1769,12 +1834,14 @@ py_test(
 py_library(
     name = "profiler_lib",
     strict_deps = False,
+    type_checking = False,
 )
 
 py_library(
     name = "benchmark_utils",
     srcs = ["python/benchmarks/benchmark_utils.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@pypi//numpy:pkg",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -1803,6 +1870,7 @@ py_test(
         "manual",
         "nomsan",  # Depends on uninstrumented binaries that fail with MSan.
     ],
+    type_checking = False,
     deps = [
         ":benchmark_utils",
         ":ops",
@@ -1826,6 +1894,7 @@ py_test(
         "manual",
         "nomsan",  # Depends on uninstrumented binaries that fail with MSan.
     ],
+    type_checking = False,
     deps = [
         ":benchmark_utils",
         ":ops",

@@ -15,6 +15,7 @@ py_library(
     name = "wordpiece_vocab",
     srcs = ["__init__.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":bert_vocab_from_dataset",
         ":wordpiece_tokenizer_learner_lib",
@@ -25,6 +26,7 @@ py_library(
     name = "wordpiece_tokenizer_learner_lib",
     srcs = ["wordpiece_tokenizer_learner_lib.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         "@pypi//numpy:pkg",
     ],
@@ -34,6 +36,7 @@ py_test(
     name = "wordpiece_tokenizer_learner_test",
     srcs = ["wordpiece_tokenizer_learner_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":wordpiece_tokenizer_learner_lib",
         "@pypi//absl_py:pkg",  # absl/testing:parameterized dep
@@ -50,6 +53,7 @@ py_library(
     name = "bert_vocab_from_dataset",
     srcs = ["bert_vocab_from_dataset.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":wordpiece_tokenizer_learner_lib",
         "//tensorflow_text:bert_tokenizer",
@@ -60,6 +64,7 @@ py_test(
     name = "bert_vocab_from_dataset_test",
     srcs = ["bert_vocab_from_dataset_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":bert_vocab_from_dataset",
         ":wordpiece_tokenizer_learner_lib",

@@ -48,6 +48,7 @@ py_test(
     tags = [
         "sickbay",  # Depends on ICU version.
     ],
+    type_checking = False,
     deps = [
         ":pywrap_fast_bert_normalizer_model_builder",
         "@pypi//absl_py:pkg",  # absl/flags dep
@@ -75,6 +76,7 @@ py_test(
         "//tensorflow_text:python/ops/test_data/fast_wordpiece_tokenizer_model.fb",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pywrap_fast_wordpiece_tokenizer_model_builder",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -102,6 +104,7 @@ py_test(
         "//tensorflow_text:python/ops/test_data/phrase_tokenizer_model_test.fb",
     ],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pywrap_phrase_tokenizer_model_builder",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
@@ -132,6 +135,7 @@ py_test(
     name = "pywrap_whitespace_tokenizer_config_builder_test",
     srcs = ["pywrap_whitespace_tokenizer_config_builder_test.py"],
     strict_deps = False,
+    type_checking = False,
     deps = [
         ":pywrap_whitespace_tokenizer_config_builder",
         "@release_or_nightly//:tensorflow_pkg",  # tensorflow package dep
