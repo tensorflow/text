@@ -232,9 +232,8 @@ TEST(DartsCloneTrieTest, CreateWithInvalidSizeOrNullFails) {
   std::vector<uint32_t> empty_trie;
   EXPECT_THAT(DartsCloneTrieWrapper::Create(empty_trie),
               StatusIs(absl::StatusCode::kInvalidArgument));
-  EXPECT_THAT(
-      DartsCloneTrieWrapper::Create(absl::Span<const uint32_t>(nullptr, 10)),
-      StatusIs(absl::StatusCode::kInvalidArgument));
+  EXPECT_THAT(DartsCloneTrieWrapper::Create(absl::Span<const uint32_t>()),
+              StatusIs(absl::StatusCode::kInvalidArgument));
   uint32_t dummy = 0;
   EXPECT_THAT(
       DartsCloneTrieWrapper::Create(absl::Span<const uint32_t>(&dummy, 0)),

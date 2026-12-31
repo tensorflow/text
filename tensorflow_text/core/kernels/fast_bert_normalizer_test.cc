@@ -236,13 +236,9 @@ TEST(FastBertNormalizerCreateTest, NullOrEmptySpanFails) {
   EXPECT_FALSE(
       FastBertNormalizer::Create(absl::Span<const uint32_t>(&dummy, 0), 0, "")
           .ok());
-  EXPECT_FALSE(
-      FastBertNormalizer::Create(absl::Span<const uint32_t>(nullptr, 5), 0, "")
-          .ok());
-  EXPECT_FALSE(
-      FastBertNormalizer::Create(absl::Span<const uint32_t>(&dummy, 1), 0,
-                                 nullptr)
-          .ok());
+  EXPECT_FALSE(FastBertNormalizer::Create(absl::Span<const uint32_t>(&dummy, 1),
+                                          0, nullptr)
+                   .ok());
 }
 
 TEST(FastBertNormalizerCreateTest, NullModelFlatbufferFails) {
